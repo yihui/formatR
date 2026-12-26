@@ -32,6 +32,9 @@
 #' @param args.newline Whether to start the arguments of a function call on a
 #'   new line instead of after the function name and \code{(} when the arguments
 #'   cannot fit one line.
+#' @param braces Whether to add braces \code{\{\}} to single-statement bodies of
+#'   control-flow statements (\code{if}, \code{else}, \code{for}, \code{while},
+#'   \code{repeat}).
 #' @param output Whether to output to the console or a file using
 #'   \code{\link{cat}()}.
 #' @param text An alternative way to specify the input: if \code{NULL}, the
@@ -63,6 +66,7 @@ tidy_source = function(
   wrap = getOption('formatR.wrap', TRUE),
   width.cutoff = getOption('formatR.width', getOption('width')),
   args.newline = getOption('formatR.args.newline', FALSE),
+  braces = getOption('formatR.braces', FALSE),
   output = TRUE, text = NULL, ...
 ) {
   if (is.null(text)) {
@@ -94,7 +98,8 @@ tidy_source = function(
   spaces = rep_chars(width.cutoff)
   text = mask_comments(text, comment, blank, wrap, arrow, pipe, args.newline, spaces)
   text.mask = tidy_block(
-    text, width.cutoff, rep_chars(indent), brace.newline, wrap, args.newline, spaces
+    text, width.cutoff, rep_chars(indent), brace.newline, wrap, args.newline, spaces,
+    braces
   )
   text.tidy = if (comment) unmask_source(text.mask) else text.mask
   # restore new lines in the beginning and end
@@ -174,7 +179,8 @@ deparse2 = function(
 # wrapper around parse() and deparse()
 tidy_block = function(
   text, width = getOption('width'), indent = '    ',
-  brace.newline = FALSE, wrap = TRUE, args.newline = FALSE, spaces = rep_chars(width)
+  brace.newline = FALSE, wrap = TRUE, args.newline = FALSE, spaces = rep_chars(width),
+  braces = FALSE
 ) {
   exprs = parse_source(text)
   if (length(exprs) == 0) return(character(0))
@@ -182,6 +188,7 @@ tidy_block = function(
     function(x, width) deparse2(x, width, spaces, indent)
   } else base::deparse
   unlist(lapply(as.list(exprs), function(e) {
+    if (braces) e = add_braces(e)
     x = deparse(e, width)
     x = trimws(x, 'right')
     x = reindent_lines(x, indent)
