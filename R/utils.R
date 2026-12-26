@@ -285,4 +285,50 @@ restore_encoding = function(x, enc) {
   iconv(x, if (length(xenc) == 0) '' else xenc, enc)
 }
 
+# add braces to single-statement bodies of control-flow expressions
+add_braces = function(e) {
+  if (is.call(e)) {
+    op = e[[1L]]
+    if (identical(op, quote(`if`)) && length(e) >= 3L) {
+      if (is.call(e[[2L]])) e[[2L]] = add_braces(e[[2L]])
+      e[[3L]] = wrap_brace(e[[3L]])
+      if (length(e) == 4L) {
+        # keep `else if` unbraced around the nested `if`
+        e[[4L]] = if (is.call(e[[4L]]) && identical(e[[4L]][[1L]], quote(`if`))) {
+          add_braces(e[[4L]])
+        } else {
+          wrap_brace(e[[4L]])
+        }
+      }
+      return(e)
+    }
+    if (identical(op, quote(`for`)) || identical(op, quote(`while`)) || identical(op, quote(`repeat`))) {
+      n = length(e)
+      if (n > 2L && is.call(e[[n - 1L]])) e[[n - 1L]] = add_braces(e[[n - 1L]])
+      if (n >= 2L) e[[n]] = wrap_brace(e[[n]])
+      return(e)
+    }
+  } else if (!(is.pairlist(e) && length(e) > 0L)) {
+    return(e)
+  }
+  for (i in seq_along(e)) {
+    if (is.call(e[[i]]) || (is.pairlist(e[[i]]) && length(e[[i]]) > 0L)) {
+      e[[i]] = add_braces(e[[i]])
+    }
+  }
+  e
+}
+
+wrap_brace = function(e) {
+  if (is.call(e)) e = add_braces(e)
+  if (is_braced(e)) e else call('{', e)
+}
+
+is_braced = function(e) {
+  if (!is.call(e)) return(FALSE)
+  op = e[[1L]]
+  # inline comments attach to `{ ... }` via the `%\b%` operator
+  identical(op, quote(`{`)) || (identical(op, as.name('%\b%')) && is_braced(e[[2L]]))
+}
+
 special_encoding = function(x) setdiff(Encoding(x), 'unknown')

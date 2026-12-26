@@ -219,3 +219,39 @@ if (getRversion() >= '4.1.0') assert('Anonymous functions \\() are supported', {
   (tidy.res(x) %==% '\\(a, b, c, d, e, f, g) {\n    a %in% b\n}')
   (tidy.res(x, width.cutoff = 10) %==% '\\(a, b, c, d, e, f,\n    g) {\n    a %in% b\n}')
 })
+
+assert('braces = TRUE adds braces to single-statement control-flow bodies', {
+  x1 = c('if (TRUE)', '  a = 1', 'b = 2')
+  (tidy.res(x1) %==% c('if (TRUE) a = 1', 'b = 2'))
+  (tidy.res(x1, braces = TRUE, indent = 2) %==% c('if (TRUE) {\n  a = 1\n}', 'b = 2'))
+  (tidy.res(x1, braces = TRUE) %==% c('if (TRUE) {\n    a = 1\n}', 'b = 2'))
+  ops = options(formatR.braces = TRUE)
+  (tryCatch(
+    tidy.res(x1, indent = 2) %==% c('if (TRUE) {\n  a = 1\n}', 'b = 2'),
+    finally = options(ops)
+  ))
+
+  (tidy.res('if (a) 1 else if (b) 2 else 3', braces = TRUE, indent = 2) %==%
+      'if (a) {\n  1\n} else if (b) {\n  2\n} else {\n  3\n}')
+  (tidy.res('for (i in 1:3) if (i > 1) print(i)', braces = TRUE, indent = 2) %==%
+      'for (i in 1:3) {\n  if (i > 1) {\n    print(i)\n  }\n}')
+  (tidy.res('while (x > 0) x = x - 1', braces = TRUE, indent = 2) %==%
+      'while (x > 0) {\n  x = x - 1\n}')
+  (tidy.res('repeat break', braces = TRUE, indent = 2) %==%
+      'repeat {\n  break\n}')
+
+  # already-braced bodies and inline comments are preserved without double bracing
+  (tidy.res('if (TRUE) { a = 1 } # cmt', braces = TRUE, indent = 2) %==%
+      'if (TRUE) {\n  a = 1\n}  # cmt')
+  (tidy.res('if (TRUE) a = 1 # cmt', braces = TRUE, indent = 2) %==%
+      'if (TRUE) {\n  a = 1  # cmt\n}')
+  (tidy.res('if (TRUE) a = 1', braces = TRUE, brace.newline = TRUE, indent = 2) %==%
+      'if (TRUE)\n{\n  a = 1\n}')
+  (tidy.res('if (TRUE) c(aaaaa=1,bbbbb=2,ccccc=3)', braces = TRUE, args.newline = TRUE, width.cutoff = I(30), indent = 2) %==%
+      'if (TRUE) {\n  c(\n    aaaaa = 1, bbbbb = 2,\n    ccccc = 3\n  )\n}')
+
+  # missing and NULL arguments in calls and formal pairlists are preserved
+  x2 = 'function(x, y = if (TRUE) 1, z = NULL) { a[, 1]; list(a = NULL, b = if (FALSE) 2) }'
+  (tidy.res(x2, braces = TRUE, indent = 2) %==%
+      'function(x, y = if (TRUE) {\n  1\n}, z = NULL) {\n  a[, 1]\n  list(a = NULL, b = if (FALSE) {\n    2\n  })\n}')
+})

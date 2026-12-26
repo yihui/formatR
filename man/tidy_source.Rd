@@ -15,6 +15,7 @@ tidy_source(
   wrap = getOption("formatR.wrap", TRUE),
   width.cutoff = getOption("formatR.width", getOption("width")),
   args.newline = getOption("formatR.args.newline", FALSE),
+  braces = getOption("formatR.braces", FALSE),
   output = TRUE,
   text = NULL,
   ...
@@ -49,6 +50,10 @@ See \sQuote{Details} if an upper bound is desired instead.}
 \item{args.newline}{Whether to start the arguments of a function call on a
 new line instead of after the function name and \code{(} when the arguments
 cannot fit one line.}
+
+\item{braces}{Whether to add braces \code{\{\}} to single-statement bodies of
+control-flow statements (\code{if}, \code{else}, \code{for}, \code{while},
+\code{repeat}).}
 
 \item{output}{Whether to output to the console or a file using
 \code{\link{cat}()}.}
